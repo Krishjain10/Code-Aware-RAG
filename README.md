@@ -102,12 +102,6 @@ Code_Aware_RAG/
 
 - **[README_LOCAL_USE.md](README_LOCAL_USE.md)** — Detailed setup
   instructions, troubleshooting, and what to do when things go wrong.
-- **[FULL_FLOW_CHECKLIST.md](FULL_FLOW_CHECKLIST.md)** — Step-by-step
-  integration test checklist with real test results.
-- **[STAGE_EXT_3_NOTES.md](STAGE_EXT_3_NOTES.md)** — How to load the
-  extension in Chrome and verify repo detection.
-- **[STAGE_EXT_4_NOTES.md](STAGE_EXT_4_NOTES.md)** — Sidebar UI state
-  machine and architecture.
 
 ## Design principles
 
