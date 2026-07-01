@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Code-RAG Chat</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <!-- HEADER                                                        -->
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <header id="header">
+    <div class="header-brand">
+      <svg class="header-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="16 18 22 12 16 6"></polyline>
+        <polyline points="8 6 2 12 8 18"></polyline>
+      </svg>
+      <h1>Code-RAG</h1>
+    </div>
+    <div id="repo-badge" class="repo-badge hidden">
+      <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor">
+        <path d="M2 2.5A2.5 2.5 0 014.5 0h8.75a.75.75 0 01.75.75v12.5a.75.75 0
+              01-.75.75h-2.5a.75.75 0 110-1.5h1.75v-2h-8a1 1 0
+              00-.714 1.7.75.75 0 01-1.072 1.05A2.495 2.495 0
+              012 11.5v-9z"/>
+      </svg>
+      <span id="repo-name"></span>
+    </div>
+  </header>
+
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <!-- STATUS AREA                                                    -->
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <section id="status-area">
+    <!-- State: no repo detected -->
+    <div id="state-no-repo" class="state-card hidden">
+      <div class="state-icon">📂</div>
+      <p class="state-title">No repository detected</p>
+      <p class="state-hint">Open a GitHub repository page to get started.</p>
+    </div>
+
+    <!-- State: checking backend -->
+    <div id="state-checking" class="state-card hidden">
+      <div class="spinner"></div>
+      <p class="state-title">Checking repository status…</p>
+    </div>
+
+    <!-- State: backend unreachable -->
+    <div id="state-backend-error" class="state-card hidden">
+      <div class="state-icon state-icon-error">⚠️</div>
+      <p class="state-title">Can't reach the local backend</p>
+      <p class="state-hint">
+        Make sure the backend is running:<br/>
+        <code>start.bat</code> (Windows) or <code>./start.sh</code> (macOS/Linux)<br/>
+        <small>See README_LOCAL_USE.md for details.</small>
+      </p>
+      <button id="btn-retry-connection" class="btn btn-secondary">Retry</button>
+    </div>
+
+    <!-- State: not indexed — confirm -->
+    <div id="state-not-indexed" class="state-card hidden">
+      <div class="state-icon">📦</div>
+      <p class="state-title">Repository not indexed yet</p>
+      <p class="state-hint">
+        <span id="file-count-msg"></span><br/>
+        Indexing may take a minute for large repositories.
+      </p>
+      <button id="btn-index" class="btn btn-primary">Index this repo</button>
+    </div>
+
+    <!-- State: indexing in progress -->
+    <div id="state-indexing" class="state-card hidden">
+      <div class="spinner"></div>
+      <p class="state-title">Indexing in progress…</p>
+      <p id="indexing-detail" class="state-hint">This may take a minute. Please keep this panel open.</p>
+    </div>
+
+    <!-- State: indexing failed -->
+    <div id="state-index-error" class="state-card hidden">
+      <div class="state-icon state-icon-error">❌</div>
+      <p class="state-title">Indexing failed</p>
+      <p id="index-error-detail" class="state-hint"></p>
+      <button id="btn-retry-index" class="btn btn-secondary">Retry</button>
+    </div>
+
+    <!-- State: ready -->
+    <div id="state-ready" class="state-card hidden">
+      <div class="state-icon state-icon-success">✓</div>
+      <p class="state-title">Indexed and ready</p>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <!-- TAB BAR                                                        -->
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <nav id="tab-bar" class="tab-bar disabled">
+    <button class="tab active" data-tab="qa">Q&amp;A</button>
+    <button class="tab" data-tab="suggest">Suggest</button>
+    <button class="tab" data-tab="docs">Docs</button>
+  </nav>
+
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <!-- TAB PANELS                                                     -->
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <main id="tab-panels" class="disabled">
+
+    <!-- ─── Q&A Tab ─────────────────────────────────────────────── -->
+    <div id="panel-qa" class="panel active">
+      <div class="panel-toolbar">
+        <button id="btn-clear-chat" class="btn btn-secondary btn-copy hidden" title="Clear conversation">Clear Chat</button>
+      </div>
+      <div id="qa-messages" class="messages-area">
+        <div class="empty-state">Ask a question about this codebase</div>
+      </div>
+      <form id="qa-form" class="input-bar">
+        <input
+          type="text"
+          id="qa-input"
+          placeholder="Ask about this codebase…"
+          autocomplete="off"
+        />
+        <button type="submit" id="qa-send" class="btn btn-send" title="Send">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none"
+               stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" stroke-linejoin="round">
+            <line x1="22" y1="2" x2="11" y2="13"></line>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+          </svg>
+        </button>
+      </form>
+    </div>
+
+    <!-- ─── Suggest Tab ─────────────────────────────────────────── -->
+    <div id="panel-suggest" class="panel">
+      <div class="suggest-form">
+        <label for="suggest-code">Partial code or description</label>
+        <textarea
+          id="suggest-code"
+          rows="5"
+          placeholder="Paste your partial code, or describe what you need…"
+        ></textarea>
+        <div class="suggest-controls">
+          <select id="suggest-lang">
+            <option value="python">Python</option>
+            <option value="javascript">JavaScript</option>
+            <option value="typescript">TypeScript</option>
+          </select>
+          <button id="btn-suggest" class="btn btn-primary">Generate</button>
+        </div>
+      </div>
+      <div id="suggest-result" class="result-area hidden"></div>
+    </div>
+
+    <!-- ─── Docs Tab ────────────────────────────────────────────── -->
+    <div id="panel-docs" class="panel">
+      <div class="docs-controls">
+        <button id="btn-docs" class="btn btn-primary">Generate Documentation</button>
+      </div>
+      <div id="docs-status" class="hidden">
+        <div class="spinner spinner-small"></div>
+        <span>Generating documentation… this may take a while.</span>
+      </div>
+      <div id="docs-result" class="result-area hidden"></div>
+    </div>
+
+  </main>
+
+  <script src="purify.min.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
